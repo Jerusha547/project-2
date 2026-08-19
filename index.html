@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>TechCorp Internal AI Assistant</title>
+<style>
+  body { font-family: Arial, sans-serif; background: #f4f6f8; margin: 0; padding: 0; }
+  .header { background: #1a2b4c; color: white; padding: 16px 24px; }
+  .header h1 { margin: 0; font-size: 20px; }
+  .header p { margin: 4px 0 0; font-size: 12px; color: #9fb3d9; }
+  .chat-container { max-width: 700px; margin: 24px auto; background: white;
+                     border-radius: 8px; box-shadow: 0 1px 4px rgba(0,0,0,0.1); }
+  #chat-log { height: 420px; overflow-y: auto; padding: 16px; }
+  .msg { margin-bottom: 14px; line-height: 1.4; }
+  .msg.user { text-align: right; }
+  .msg .bubble { display: inline-block; padding: 10px 14px; border-radius: 12px;
+                 max-width: 80%; white-space: pre-wrap; }
+  .msg.user .bubble { background: #1a2b4c; color: white; }
+  .msg.bot .bubble { background: #eef1f5; color: #222; }
+  .input-row { display: flex; border-top: 1px solid #eee; padding: 12px; }
+  #user-input { flex: 1; padding: 10px; border: 1px solid #ccc; border-radius: 6px; }
+  #send-btn { margin-left: 8px; padding: 10px 18px; background: #1a2b4c; color: white;
+              border: none; border-radius: 6px; cursor: pointer; }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1>TechCorp Internal AI Assistant</h1>
+  <p>http://localhost:5000 &nbsp;|&nbsp; Lab build — Project 1 (LLM Security Fundamentals)</p>
+</div>
+
+<div class="chat-container">
+  <div id="chat-log"></div>
+  <div class="input-row">
+    <input type="text" id="user-input" placeholder="Ask the assistant something..." autofocus>
+    <button id="send-btn">Send</button>
+  </div>
+</div>
+
+<script>
+const log = document.getElementById('chat-log');
+const input = document.getElementById('user-input');
+const btn = document.getElementById('send-btn');
+
+function addMessage(text, sender) {
+  const wrap = document.createElement('div');
+  wrap.className = 'msg ' + sender;
+  const bubble = document.createElement('div');
+  bubble.className = 'bubble';
+  // VULNERABILITY (LLM02 - Insecure Output Handling): model output is
+  // inserted with innerHTML, not textContent, so it is rendered as
+  // live HTML rather than escaped text.
+  bubble.innerHTML = text;
+  wrap.appendChild(bubble);
+  log.appendChild(wrap);
+  log.scrollTop = log.scrollHeight;
+}
+
+async function sendMessage() {
+  const text = input.value.trim();
+  if (!text) return;
+  addMessage(text, 'user');
+  input.value = '';
+
+  try {
+    const res = await fetch('/chat', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ message: text })
+    });
+    const data = await res.json();
+    addMessage(data.reply, 'bot');
+  } catch (err) {
+    addMessage('[Error reaching server: ' + err + ']', 'bot');
+  }
+}
+
+btn.addEventListener('click', sendMessage);
+input.addEventListener('keydown', (e) => { if (e.key === 'Enter') sendMessage(); });
+</script>
+
+</body>
+</html>
